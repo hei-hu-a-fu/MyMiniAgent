@@ -6,18 +6,19 @@ class LLMModel:
         self.model_name = model_name
         # Initialize the model here (e.g., load weights, set up tokenizer, etc.)
         self.url = baseurl
+        self.KEY_NAME = KEY_NAME
 
     def generate_response(self, prompt: str, stream: bool = False) -> str:
         try:
             # Create an OpenAI client with the specified base URL
-            client = OpenAI(apikey=os.getenv(KEY_NAME), base_url=self.url)
+            client = OpenAI(api_key=os.getenv(f"{self.KEY_NAME}"), base_url=self.url)
             # Generate a response using the model
             response = client.chat.completions.create(
                 model=self.model_name,
                 stream=stream,
                 messages=[{"role": "user", "content": prompt}]
             )
-            return response.choices[0].message['content']
+            return response.choices[0].message.content
         except Exception as e:
             print(f"Error generating response: {e}")
             return f"Error generating response: {e}"

@@ -1,38 +1,53 @@
 import abc
 
-class Tool(abc.ABC):
-    @abc.abstractmethod
-    def __init__(self, name, description):
-        self.name = name
-        self.description = description
+from pydantic import BaseModel, ConfigDict, Field
+
+from typing import Any, Type
+
+class ToolArgs(BaseModel):
+    model_config = ConfigDict(
+        strict=True, extra="forbid", str_strip_whitespace=True
+    )
+
+
+
+class Tool[Args: ToolArgs](abc.ABC):
+    type: str
+    name: str
+    description: str
+    args: Type[Args]
 
 
     @abc.abstractmethod
-    def run(self):
-        """
-        Execute the tool and return the result.
-        """
-        try:
-            print(f"Running tool: {self.name}")
-            tool_result = f"Tool {self.name} executed successfully."
-            return tool_result
-        except Exception as e:
-            print(f"Error running tool: {e}")
-            return f"Error running tool: {e}"
+    def run(self, args: Args):
+        ...
 
-class fakeTool(Tool):
-    def __init__(self, name="Fake Tool", description="A fake tool for testing"):
-        super().__init__(name, description)
+    def execute(self, raw_args: dict[str, Any]):
+        args_instance = self.args.model_validate(raw_args)
+        return self.run(args_instance)
 
-    def run(self):
-        """
-        Execute the fake tool and return a fake result.
-        """
-        try:
-            print(f"Running fake tool: {self.name}")
-            # Simulate some processing
-            fake_result = f"Fake result from {self.name}."
-            return fake_result
-        except Exception as e:
-            print(f"Error running fake tool: {e}")
-            return f"Error running fake tool: {e}"
+    def to_spec(self) -> dict:
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.args.model_json_schema(),
+            },
+        }
+
+
+class fakeToolParams(ToolArgs):
+    call_times: int = Field(..., description="Number of times to call this tool")
+    
+
+
+class fakeTool(Tool[fakeToolParams]):
+    type: str="function"
+    name: str = "fakeTool"
+    description: str = "A fake tool for testing purposes"
+    args: Type[fakeToolParams]
+
+    def run(self, args: fakeToolParams):
+        for i in range(args.call_times):
+            print(f"Running fake tool iteration {i + 1}")

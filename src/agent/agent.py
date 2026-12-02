@@ -1,4 +1,4 @@
-from message import Memory, Message
+from .message import Memory, Message
 from src.agent import model
 
 class Agent:
